@@ -99,7 +99,7 @@ showcase.
 A suite has to be _operated_, not only written. That half is published
 separately:
 
-**[`playwright-run-dashboard`](https://github.com/roasted-banana/playwright-run-dashboard)** — self-service test
+**[`playwright-run-dashboard`](https://github.com/banenaa/playwright-run-dashboard)** — self-service test
 running: a developer picks a slice, presses Run, and gets a link to the report
 without waiting on anyone, and the authorisation that makes self-service safe.
 It is built as a demo: every visitor gets a sandbox of their own, with roles,

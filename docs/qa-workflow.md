@@ -111,7 +111,7 @@ pipeline got a key the dashboard issued rather than a GitHub token: limited to
 what its role allowed, revocable in one place, and attributable in the run
 history. The reasoning, and the authorisation bug that building it exposed, are
 in the dashboard's
-[decision 15](https://github.com/roasted-banana/playwright-run-dashboard/blob/main/docs/decisions.md#15-machine-keys-the-dashboard-issues-not-github-tokens-it-hands-out).
+[decision 15](https://github.com/banenaa/playwright-run-dashboard/blob/main/docs/decisions.md#15-machine-keys-the-dashboard-issues-not-github-tokens-it-hands-out).
 
 The dashboard has since become a demo (its decision 52). It holds no GitHub
 token and dispatches nothing: the roles, the rules and the keys still work, but
@@ -158,7 +158,7 @@ stranger can clone it and run everything with none of those. The
 It is published as a **companion repository** instead, built the same way and
 for the same reason:
 
-**[`playwright-run-dashboard`](https://github.com/roasted-banana/playwright-run-dashboard)**
+**[`playwright-run-dashboard`](https://github.com/banenaa/playwright-run-dashboard)**
 — the trigger → run → report flow, with roles and the authorisation that makes
 self-service safe. Its interesting question is not the Run button but _who may
 run what, against which branch, and who may then see the result_. It is now a
