@@ -168,4 +168,5 @@ API — many endpoints, few shapes, a team fluent in OOP — would find the
 one-file-per-service context the better trade, and I would not argue against it.
 
 What I would not accept in either style is a shared singleton or state on a
-module. That is not a style question; under parallel workers it is a defect.
+module. That is not a style question; it carries one test's leftovers into the
+next, and that is a defect.
