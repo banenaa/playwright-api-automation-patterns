@@ -14,7 +14,7 @@ were fixed first and checked afterwards.
 | Control               | How it was enforced                                                                                                                             |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Same behaviours       | Test names diffed between packages. Two auth cases were missing from `class-style` and were added.                                              |
-| Same test count       | 118 each.                                                                                                                                       |
+| Same test count       | 129 each.                                                                                                                                       |
 | Same settings         | Identical `workers`, `fullyParallel`, and `retries`.                                                                                            |
 | No shared code        | `class-style` imports nothing from `functional-style` — only the contract package. Sharing a base would make this one style with two spellings. |
 | Same defect detection | Every mutation to the mock produces the **same failure count in both packages**.                                                                |
@@ -100,21 +100,15 @@ changes when the API's shape changes. A payload builder changes when a test
 needs different data. A client changes when an endpoint moves. In
 `ItemsContext` all three grow in one file, on three independent schedules.
 
-**No inheritance to fight.** `ServiceContext` fixes the assertion style for
-every service that extends it. A service needing something different has to work
-around the base or duplicate it. The functional version composes helpers instead,
-so an odd case is just a different function.
-
-**Composition stays obvious.** Both packages compose rather than inherit for the
-cross-service case, but the functional one makes it structural: the maintenance
-provisioner is a function that takes the reservation provisioner's output. The
-class version has to be careful — `MaintenanceContext.provisionOpenLog` takes
-two other contexts as arguments specifically to avoid a context that quietly
-owns half the API.
-
 **Smaller units to read.** A reviewer opening `ItemsValidator.ts` sees 33 lines
 about assertions. Opening `ItemsContext.ts` sees 133 lines covering three
 concerns, sectioned by comments rather than by file boundaries.
+
+**Two advantages this section used to claim are ties.** It said the functional
+style has no inheritance to fight, and it has: every validator extends
+`BaseValidator`, as every context extends `ServiceContext`. It said composition is
+more structural there, and it is the same shape: both `provisionOpenLog`s are
+handed the clients they need and call the reservation provisioner themselves.
 
 ## The finding that belongs to neither style
 
@@ -132,7 +126,7 @@ suite would have noticed.
 
 The fix is the same on both sides: a test at that layer, feeding hand-built
 responses so each check has to fire. `validator.spec.ts` and
-`response-assert.spec.ts` are that test, 13 cases each.
+`response-assert.spec.ts` are that test, with the same cases in both.
 
 This is the most transferable thing in the repo. It is not an argument for
 either style — it is a property of _centralising assertions at all_, and it
@@ -158,10 +152,12 @@ Worth recording, because it narrows what the style choice actually decides:
 For this contract, at this size, **the hybrid in `functional-style` is the one I
 would ship** — and the reason is narrower than "it is better".
 
-The deciding factor is that this suite grows by _service_, not by endpoint. Each
-new service brings a state machine, or a cross-service dependency, or a
-different assertion need. That is exactly where `ServiceContext`'s fixed shape
-starts costing more than the file count it saves.
+The deciding factor is what a change touches. A contract change edits a schema, a
+new case edits a builder, a moved endpoint edits a client, and here each of those
+is a small file with one reason to change. In a context all three land in the same
+file, and that file grows with every one of them. That is worth more to me than
+the file count it costs, and it is a preference about reading and reviewing, not a
+difference in what the tests catch: the table above shows there is none.
 
 Invert that assumption and the answer inverts. A suite over a large, stable CRUD
 API — many endpoints, few shapes, a team fluent in OOP — would find the

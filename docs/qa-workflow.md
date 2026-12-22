@@ -246,14 +246,14 @@ The Allure tree groups by service first, then by test type:
 
 ```
 Items                 92
-Cross-Service         10
+Cross-Service         14
   ├ Driven from Maintenance Logs   6
-  └ Driven from Reservations       4
+  └ Driven from Reservations       8
 Maintenance Logs      20
-Reservations          70
-  ├ Isolated          62
-  └ Flow               8
-Test Infrastructure   30
+Reservations          86
+  ├ Isolated          72
+  └ Flow              14
+Test Infrastructure   46
 ```
 
 `Cross-Service` is its own epic rather than a row under whichever service the
@@ -265,7 +265,7 @@ only to set up, and calling those cross-service would label nearly everything.
 Counts are doubled because both packages land in the same report. The
 Playwright HTML report covers the same ground per package, with tags rendered as
 clickable chips — typing `@reservations` into its search box narrows to exactly
-the 37 tests `--grep @reservations` would run.
+the 47 tests `--grep @reservations` would run.
 
 Both packages land in **one** report, because the comparison is the point —
 separate reports would mean two tabs and diffing by eye.

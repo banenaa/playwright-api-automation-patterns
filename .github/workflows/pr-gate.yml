@@ -9,14 +9,8 @@ name: PR gate
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'packages/**'
-      - 'scripts/**'
-      - '.github/workflows/**'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'tsconfig*.json'
-      - 'eslint.config.js'
+    # No path filter. `check:parity` reads numbers out of the documents, so a pull
+    # request that only edits a document can still break `main`.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -57,6 +51,11 @@ jobs:
       # merge.
       - name: Smoke tests
         run: pnpm test:smoke
+
+      # Lists the tests rather than running them, and compares the two packages
+      # and the counts the documents state.
+      - name: Parity and documented counts
+        run: pnpm check:parity && pnpm check:failures
 
       - name: Upload report on failure
         if: failure()

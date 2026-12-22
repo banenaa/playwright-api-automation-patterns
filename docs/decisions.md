@@ -20,6 +20,7 @@ interviewer should press on hardest.
 9. [Test the assertion helper, or it can rot silently](#9-test-the-assertion-helper-or-it-can-rot-silently)
 10. [Four CI workflows, split by what triggers them](#10-four-ci-workflows-split-by-what-triggers-them)
 11. [Allure for trends; the HTML report for debugging](#11-allure-for-trends-the-html-report-for-debugging)
+12. [A daily run reports to the dashboard, because the dashboard dispatches nothing](#12-a-daily-run-reports-to-the-dashboard-because-the-dashboard-dispatches-nothing)
 
 ---
 
@@ -125,8 +126,11 @@ Envelopes are deliberately looser than resources: `data` varies per endpoint, an
 on errors it is optional-but-nullable, because most errors carry no detail while
 a 422 carries `fields`.
 
-**Trade-off.** A dependency, and a second place where the API's shape is written
-down — the contract states it, and the schema restates it in TypeScript. Drift
+**Trade-off.** `.strict()` turns red on every added response field, and most API
+policies call an added field non-breaking. It fits here because the contract says
+`additionalProperties: false`; against an API that promises less, it would fail on
+releases that broke nobody. It is also a dependency, and a second place where the
+API's shape is written down — the contract states it, and the schema restates it in TypeScript. Drift
 between them is possible; that is the cost of type-safety at the test boundary.
 
 **Where.** `src/core/schemas.ts` and each service's `schemas.ts`.
@@ -140,15 +144,15 @@ between them is possible; that is the cost of type-safety at the test boundary.
 **Reason.** The `@step` decorator is almost always a Java carry-over — Allure's
 `@Step` annotation and a class-based test model. JavaScript does not need it:
 functions are first-class and a string label is the native equivalent of an
-annotation. Three concrete costs of the decorator route:
+annotation. The label sits where the action is, not above a method the reader has
+to scroll up to find.
 
-- **It forces class-based tests**, which fights Playwright's fixture model —
-  fixtures do not inject into class methods, and `this`-binding in async code
-  gets confusing.
-- **The TS decorator spec is in transition**; most `@step` libraries depend on
-  the legacy `experimentalDecorators` flag.
-- **Inline reads better.** The label sits where the action is, not above a
-  method the reader has to scroll up to find.
+_Corrected 22 December 2026._ This used to say a decorator forces class-based
+tests and needs the legacy `experimentalDecorators` flag. Neither is true:
+Playwright's own [`test.step` page](https://playwright.dev/docs/api/class-test#test-step)
+shows a standard decorator on a page object's method, called from a plain
+`test()`. The reason that holds is smaller. A decorator labels a _method_, and
+the steps here are stages of one flow, several calls each, that no method owns.
 
 `test.step()` also feeds the trace viewer and HTML report with no wiring.
 
@@ -333,6 +337,18 @@ should buy the checks that catch the most per second. The full suite runs on
 merge instead. A gate slow enough to context-switch away from stops being a gate
 and becomes something people merge around.
 
+_At this size that reason does not hold, and the split is a demonstration._ The
+smoke step takes about six seconds in CI and the full suite about five per
+package, so running everything would cost a few seconds more. What the split
+costs is real: a regression outside the six smoke tests is found on `main`, after
+the merge. Copy the shape when the full suite takes minutes, not before.
+
+The gate runs on every pull request, documents included, since 22 December 2026.
+It had a path filter, and `check:parity` compares numbers in the documents with
+the suite, so a change to a document alone could merge unchecked and turn `main`
+red. A filter has a second trap for anyone who makes the check required: a run
+that is filtered out never reports, and the pull request waits for it for ever.
+
 **The scheduled run installs without the lockfile.** Every other
 workflow pins the lockfile so a failure means "the code changed". This one
 resolves fresh, because a dependency that shifted under us is exactly what it
@@ -358,6 +374,10 @@ posts `run-tests` to say "the environment is up, verify it". Here there is no
 external environment — the mock ships with the repo — so the trigger demonstrates
 the wiring and the workflow's own comments say so. Showing a hook while
 pretending it is load-bearing would be worse than not showing it.
+
+**An explicit request waits its turn.** `cancel-in-progress: false` protects the
+run in progress and not the one behind it: GitHub keeps one waiting run per group
+and cancels it when another arrives. `queue: max` is what makes them all wait.
 
 **Trade-off.** Four files instead of one, with setup steps duplicated across
 them. A composite action or reusable workflow would remove that duplication —
@@ -408,7 +428,7 @@ What Allure adds that the built-in report does not:
 
 **The labels are derived, not annotated.** Tags already exist for filtering
 (`--grep @smoke`), so an auto fixture reads them and stamps the Allure labels.
-Annotating all 236 tests by hand — 118 in each package — would be a second
+Annotating all 258 tests by hand — 129 in each package — would be a second
 source of truth that drifts the first time someone forgets one, and specs stay
 unaware of the reporter entirely.
 

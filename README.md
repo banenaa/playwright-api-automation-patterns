@@ -8,7 +8,7 @@ The same API suite built twice, so the approaches can be read side by side:
   assertions, and data builder grouped into one context per service.
 
 Both cover the same behaviours, run under the same settings, and catch the same
-defects — 118 tests each, verified by mutating the mock and checking that both
+defects — 129 tests each, verified by mutating the mock and checking that both
 suites fail identically.
 
 Part of [testbydesign.dev](https://testbydesign.dev): the
@@ -86,7 +86,7 @@ showcase.
 
 | Document                                              | Contents                                                           |
 | ----------------------------------------------------- | ------------------------------------------------------------------ |
-| [decisions.md](docs/decisions.md)                     | **Start here** — 11 decisions, each with its cost stated           |
+| [decisions.md](docs/decisions.md)                     | **Start here** — 12 decisions, each with its cost stated           |
 | [comparison.md](docs/comparison.md)                   | The two styles scored, with measurements and a verdict             |
 | [architecture.md](docs/architecture.md)               | How it fits together; the state machine; isolation without reset   |
 | [test-strategy.md](docs/test-strategy.md)             | What is tested and in what order — risk-first, and what is cut     |

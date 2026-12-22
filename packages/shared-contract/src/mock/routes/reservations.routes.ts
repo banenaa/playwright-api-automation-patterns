@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { TRANSITION_ACTIONS, TRANSITION_ROLES, allowedActions, nextState } from '../../domain'
-import type { Reservation, TransitionAction } from '../../domain'
+import type { Reservation, ReservationState, TransitionAction } from '../../domain'
 import { fail, forbidden, notFound, ok, validationFailed } from '../envelope'
 import { actorOf, requireAuth } from '../auth'
 import { newMaintenanceId, newReservationId, now, store } from '../store'
@@ -140,6 +140,19 @@ reservationRoutes.post('/reservations/:reservationId/transitions', async (c) => 
     )
   }
 
+  // An item can carry several drafts, and only one of them may take it. Creating
+  // a draft checks the item is free, but it holds nothing, so the check that
+  // matters is this one: the item may have gone to someone else since.
+  if (action === 'confirm') {
+    const item = store.items.get(reservation.itemId)
+    if (item && item.status !== 'AVAILABLE') {
+      return c.json(
+        fail(ReservationCode.ITEM_UNAVAILABLE, `item is ${item.status}, not AVAILABLE`),
+        409,
+      )
+    }
+  }
+
   const timestamp = now()
   const updated: Reservation = {
     ...reservation,
@@ -152,7 +165,7 @@ reservationRoutes.post('/reservations/:reservationId/transitions', async (c) => 
   }
   store.reservations.set(updated.id, updated)
 
-  applySideEffects(updated, action, timestamp)
+  applySideEffects(updated, reservation.state, action, timestamp)
 
   return c.json(ok(updated, `reservation ${action}`))
 })
@@ -166,6 +179,7 @@ reservationRoutes.post('/reservations/:reservationId/transitions', async (c) => 
  */
 function applySideEffects(
   reservation: Reservation,
+  from: ReservationState,
   action: TransitionAction,
   timestamp: string,
 ): void {
@@ -203,8 +217,15 @@ function applySideEffects(
       break
 
     case 'close':
+      // Resolving the log may have freed the item already, and another
+      // reservation may hold it by now. Only an item still in maintenance is
+      // this reservation's to release.
+      if (item.status === 'MAINTENANCE') setStatus('AVAILABLE')
+      break
+
     case 'cancel':
-      setStatus('AVAILABLE')
+      // A draft never held the item, so cancelling one releases nothing.
+      if (from === 'CONFIRMED') setStatus('AVAILABLE')
       break
   }
 }

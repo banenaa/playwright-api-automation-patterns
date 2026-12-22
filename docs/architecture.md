@@ -75,14 +75,19 @@ courtesy.
 
 Each transition also moves the item:
 
-| Transition         | Item becomes                                         |
-| ------------------ | ---------------------------------------------------- |
-| `confirm`          | `RESERVED`                                           |
-| `check_out`        | `CHECKED_OUT` + a maintenance log opens              |
-| `return`           | `MAINTENANCE` — returned is not the same as rentable |
-| `close` / `cancel` | `AVAILABLE`                                          |
+| Transition  | Item becomes                                         |
+| ----------- | ---------------------------------------------------- |
+| `confirm`   | `RESERVED`                                           |
+| `check_out` | `CHECKED_OUT` + a maintenance log opens              |
+| `return`    | `MAINTENANCE` — returned is not the same as rentable |
+| `close`     | `AVAILABLE`, if it is still in maintenance           |
+| `cancel`    | `AVAILABLE`, if this reservation was `CONFIRMED`     |
 
 Resolving the log returns the item to `AVAILABLE`, which closes the loop.
+
+A draft holds nothing, so one item can have several. `confirm` is refused with
+`RSV_ITEM_UNAVAILABLE` when another reservation has taken it, and a reservation
+only releases an item it is holding.
 
 ## Two layers of defence against vacuous tests
 

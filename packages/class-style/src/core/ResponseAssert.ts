@@ -1,7 +1,7 @@
 import type { APIResponse } from '@playwright/test'
 import { expect } from '@playwright/test'
 import type { z } from 'zod'
-import { codeMessage, fieldMessage, schemaMessage, statusMessage } from './check-message'
+import { codeMessage, fieldMessage, readBody, schemaMessage, statusMessage } from './check-message'
 import { errorEnvelope, successEnvelope, validationErrorEnvelope } from './schemas'
 import type { ApiResponse, FieldError } from './types'
 
@@ -28,7 +28,7 @@ export class ResponseAssert {
 
   /** Async factory, because reading the body is async and constructors are not. */
   static async of(response: APIResponse): Promise<ResponseAssert> {
-    return new ResponseAssert(response, await response.json())
+    return new ResponseAssert(response, await readBody(response))
   }
 
   get status(): number {

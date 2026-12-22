@@ -12,10 +12,10 @@ technique, because it is the only part that still helps when a deadline moves.
 
 Every test here is one of two kinds.
 
-| Level                    | Answers                                              | Cost                  | Here      |
-| ------------------------ | ---------------------------------------------------- | --------------------- | --------- |
-| **Isolated** `@isolated` | Does this endpoint honour its contract?              | Fast, easy to debug   | 99 of 118 |
-| **Flow** `@flow`         | Does a chain of endpoints reach the right end state? | Slower, catches seams | 19 of 118 |
+| Level                    | Answers                                              | Cost                  | Here       |
+| ------------------------ | ---------------------------------------------------- | --------------------- | ---------- |
+| **Isolated** `@isolated` | Does this endpoint honour its contract?              | Fast, easy to debug   | 105 of 129 |
+| **Flow** `@flow`         | Does a chain of endpoints reach the right end state? | Slower, catches seams | 24 of 129  |
 
 Isolated tests find bugs faster and with less noise, so they come first.
 Flows are promoted from the handful of journeys that actually matter — here,
@@ -33,19 +33,19 @@ Which behaviours got tests, and how many, came from asking what breaking each
 one would cost. The drivers below are not generic advice — each is a place
 in this suite where a defect was found or would have been expensive to miss.
 
-| Risk driver                   | Why it earns priority                                           | Where it lands here                                                 |
-| ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **State-machine transitions** | An illegal transition corrupts data that later steps trust      | `reservations` — every legal _and_ illegal edge is asserted         |
-| **Authorization per role**    | Over-permission is a security defect, not a bug                 | `TRANSITION_ROLES`; `AUTH_FORBIDDEN` asserted per guarded action    |
-| **Cross-entity dependency**   | Breaks only in combination — invisible to single-endpoint tests | `maintenance-logs` cannot be created directly; `@cross-service` (5) |
-| **Filters and pagination**    | A filter that silently matches everything reads as passing      | `items` — every filter seeds a match **and** a non-match            |
-| **Shared assertion helpers**  | If the helper stops checking, every test using it goes vacuous  | `@core` (22) — the helpers' own tests, and sign-in's two            |
+| Risk driver                   | Why it earns priority                                           | Where it lands here                                                  |
+| ----------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **State-machine transitions** | An illegal transition corrupts data that later steps trust      | `reservations` — every legal _and_ illegal edge is asserted          |
+| **Authorization per role**    | Over-permission is a security defect, not a bug                 | `TRANSITION_ROLES`; `AUTH_FORBIDDEN` asserted for every action in it |
+| **Cross-entity dependency**   | Breaks only in combination — invisible to single-endpoint tests | `maintenance-logs` cannot be created directly; `@cross-service` (7)  |
+| **Filters and pagination**    | A filter that silently matches everything reads as passing      | `items` — every filter seeds a match **and** a non-match             |
+| **Shared assertion helpers**  | If the helper stops checking, every test using it goes vacuous  | `@core` (23) — the helpers' own tests, and sign-in's two             |
 
 Deliberately deprioritised: response-field ordering, exhaustive optional-field
 permutations that share one validation path, and free-text `maxLength` with no
 stated oracle. Each would add tests without adding information.
 
-### Two gaps that were found by asking this question
+### Gaps that were found by asking this question
 
 The first is a worked example in [triage.md](triage.md); the second is
 [decision 9](decisions.md#9-test-the-assertion-helper-or-it-can-rot-silently):
@@ -56,6 +56,12 @@ The first is a worked example in [triage.md](triage.md); the second is
 - The status-code assertions in `BaseValidator` could be removed entirely with
   every test still green. Hence `@core` — the helper every other test leans
   on now has tests of its own.
+- `member` could be added to `check_out`, `return` and `close` in the role table
+  with every test still green, because only `confirm` had a case. Hence one case
+  per action, on the member's own reservation, so nothing but the role can refuse.
+- Two drafts on one item could both be confirmed, and cancelling either set the
+  item free while the other had it checked out. The contract did not say what
+  should happen, so it was a SPEC-GAP first: `confirm` is now what takes the item.
 
 ## Validation errors versus business errors
 
@@ -178,7 +184,7 @@ question at a different moment:
 A tier is only worth having when running the tier below it _saves something_ —
 almost always time. With many services and a suite measured in minutes, the gap
 between "verify the deploy" and "run everything" is real, and `@acceptance`
-earns its place by filling it. Here the full suite is **118 tests in about five
+earns its place by filling it. Here the full suite is **129 tests in about five
 seconds**. There is no time to save, so a middle tier would be a label that
 sorts tests without ever changing what anyone runs.
 
@@ -188,8 +194,11 @@ that is not smoke", which `--grep-invert @smoke` already says. It was in fact
 table listing a filter that silently matches zero tests is worse than no table,
 so it was removed and `check:parity` now fails if that drifts again.
 
-`@smoke` survives because it does change what runs: the PR gate runs those six
-and nothing else.
+By that test `@smoke` does not earn its place here either. The gate's smoke step
+takes about six seconds and the full suite about five per package, so the tier
+saves almost nothing. It stays because the split is what this repo sets out to
+show, and [decision 10](decisions.md#10-four-ci-workflows-split-by-what-triggers-them)
+says what it costs.
 
 **The transferable part is the test, not the answer.** Ask what running the
 smaller set actually saves. If the answer is "nothing measurable", the tier is

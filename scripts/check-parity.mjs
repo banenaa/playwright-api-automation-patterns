@@ -442,8 +442,8 @@ for (const tag of used) {
 const strategy = readFileSync(join(ROOT, 'docs/test-strategy.md'), 'utf8')
 
 const STRATEGY_CLAIMS = [
-  ['@isolated', /`@isolated`.*?\|\s*(\d+) of \d+ \|/s],
-  ['@flow', /`@flow`.*?\|\s*(\d+) of \d+ \|/s],
+  ['@isolated', /`@isolated`.*?\|\s*(\d+) of \d+\s*\|/s],
+  ['@flow', /`@flow`.*?\|\s*(\d+) of \d+\s*\|/s],
   ['@cross-service', /`@cross-service` \((\d+)\)/],
   ['@core', /`@core` \((\d+)\)/],
 ]

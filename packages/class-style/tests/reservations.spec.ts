@@ -28,14 +28,20 @@ const EXPECTED_LEGAL: Record<ReservationState, TransitionAction[]> = {
   CANCELLED: [],
 }
 
-const REACHABLE = RESERVATION_STATES.filter((s) => s !== 'CANCELLED')
-
 const illegalPairs: Array<{ state: ReservationState; action: TransitionAction }> = []
-for (const state of REACHABLE) {
+for (const state of RESERVATION_STATES) {
   for (const action of TRANSITION_ACTIONS) {
     if (!EXPECTED_LEGAL[state].includes(action)) illegalPairs.push({ state, action })
   }
 }
+
+/** The actions only staff may take, and what has to happen first for each to be legal. */
+const STAFF_ONLY: Array<{ action: TransitionAction; after: TransitionAction[] }> = [
+  { action: 'confirm', after: [] },
+  { action: 'check_out', after: ['confirm'] },
+  { action: 'return', after: ['confirm', 'check_out'] },
+  { action: 'close', after: ['confirm', 'check_out', 'return'] },
+]
 
 test.describe('reservations', { tag: ['@reservations'] }, () => {
   test.describe('create', { tag: '@isolated' }, () => {
@@ -134,7 +140,7 @@ test.describe('reservations', { tag: ['@reservations'] }, () => {
           specified,
         )
       }
-      expect(illegalPairs.length).toBe(19)
+      expect(illegalPairs.length).toBe(24)
     })
 
     for (const { state, action } of illegalPairs) {
@@ -282,6 +288,9 @@ test.describe('reservations', { tag: ['@reservations'] }, () => {
             await reservationsAsStaff.transition(reservationId, 'close'),
           )
           expect(reservation.state).toBe('CLOSED')
+
+          const item = await itemsAsStaff.expectItem(await itemsAsStaff.getById(itemId))
+          expect(item.status).toBe('AVAILABLE')
         })
 
         await test.step('History records every transition in order', async () => {
@@ -333,17 +342,78 @@ test.describe('reservations', { tag: ['@reservations'] }, () => {
       },
     )
 
-    test('should forbid a member from confirming', async ({
-      itemsAsStaff,
-      reservationsAsStaff,
-      reservationsAsMember,
-    }) => {
-      const { reservation } = await reservationsAsStaff.provision(itemsAsStaff)
+    test.describe('one item, two reservations', { tag: '@cross-service' }, () => {
+      test('should refuse to confirm a reservation whose item another one holds', async ({
+        itemsAsStaff,
+        reservationsAsStaff,
+      }) => {
+        const { reservation: first, itemId } = await reservationsAsStaff.provision(itemsAsStaff)
+        const second = await reservationsAsStaff.expectReservation(
+          await reservationsAsStaff.create(reservationsAsStaff.buildPayload(itemId)),
+          201,
+        )
+        await reservationsAsStaff.expectReservation(
+          await reservationsAsStaff.transition(first.id, 'confirm'),
+        )
 
-      const response = await reservationsAsMember.transition(reservation.id, 'confirm')
+        const response = await reservationsAsStaff.transition(second.id, 'confirm')
 
-      await reservationsAsMember.expectError(response, 403, CommonError.FORBIDDEN)
+        await reservationsAsStaff.expectError(response, 409, ReservationError.ITEM_UNAVAILABLE)
+        // Refused whole: the loser is still a draft and can be cancelled or retried.
+        const after = await reservationsAsStaff.expectReservation(
+          await reservationsAsStaff.getById(second.id),
+        )
+        expect(after.state).toBe('DRAFT')
+        expect(after.history).toHaveLength(0)
+      })
+
+      test('should leave an item held by another reservation alone when a draft is cancelled', async ({
+        itemsAsStaff,
+        reservationsAsStaff,
+      }) => {
+        const { reservation: holder, itemId } = await reservationsAsStaff.provision(itemsAsStaff)
+        const draft = await reservationsAsStaff.expectReservation(
+          await reservationsAsStaff.create(reservationsAsStaff.buildPayload(itemId)),
+          201,
+        )
+        await reservationsAsStaff.expectReservation(
+          await reservationsAsStaff.transition(holder.id, 'confirm'),
+        )
+
+        await reservationsAsStaff.expectReservation(
+          await reservationsAsStaff.transition(draft.id, 'cancel'),
+        )
+
+        const item = await itemsAsStaff.expectItem(await itemsAsStaff.getById(itemId))
+        expect(item.status).toBe('RESERVED')
+      })
     })
+
+    // One case per action: each has its own row in the role table. The
+    // reservation is the member's own and sits where the action is legal, so the
+    // role is the only thing left that can refuse.
+    for (const { action, after } of STAFF_ONLY) {
+      test(`should forbid a member from '${action}' on their own reservation`, async ({
+        itemsAsStaff,
+        reservationsAsStaff,
+        reservationsAsMember,
+      }) => {
+        const item = await itemsAsStaff.provision()
+        const own = await reservationsAsMember.expectReservation(
+          await reservationsAsMember.create(reservationsAsMember.buildPayload(item.id)),
+          201,
+        )
+        for (const step of after) {
+          await reservationsAsStaff.expectReservation(
+            await reservationsAsStaff.transition(own.id, step),
+          )
+        }
+
+        const response = await reservationsAsMember.transition(own.id, action)
+
+        await reservationsAsMember.expectError(response, 403, CommonError.FORBIDDEN)
+      })
+    }
 
     test('should forbid a member from cancelling someone else’s reservation', async ({
       itemsAsStaff,

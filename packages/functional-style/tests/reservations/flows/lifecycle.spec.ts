@@ -4,16 +4,23 @@ import { ReservationError } from '@services/reservations/ReservationsValidator'
 import { futureDateRange } from '@services/reservations/factory'
 import { provisionReservation } from '../provisioner'
 import { expect, test } from '../fixtures'
+import type { TransitionAction } from '@gear-rental/shared-contract'
 import { buildItemPayload } from '@services/items/factory'
+
+/** The actions only staff may take, and what has to happen first for each to be legal. */
+const STAFF_ONLY: Array<{ action: TransitionAction; after: TransitionAction[] }> = [
+  { action: 'confirm', after: [] },
+  { action: 'check_out', after: ['confirm'] },
+  { action: 'return', after: ['confirm', 'check_out'] },
+  { action: 'close', after: ['confirm', 'check_out', 'return'] },
+]
 
 /**
  * The legal path, end to end.
  *
  * `test.step` rather than a `@step` decorator: the label sits at the point of
  * action where the reader already is, instead of above a method they have to
- * scroll up to find — and it needs no decorator library, no class-based test,
- * and no `experimentalDecorators`. It feeds the HTML report and trace viewer
- * for free.
+ * scroll up to find. It feeds the HTML report and trace viewer for free.
  */
 test.describe('reservation lifecycle', { tag: ['@reservations', '@flow'] }, () => {
   test(
@@ -79,6 +86,11 @@ test.describe('reservation lifecycle', { tag: ['@reservations', '@flow'] }, () =
           await reservationsAsStaff.transition(reservationId, 'close'),
         )
         expect(reservation.state).toBe('CLOSED')
+
+        const item = (await (await itemsAsStaff.getItemById(itemId)).json()).data as {
+          status: string
+        }
+        expect(item.status).toBe('AVAILABLE')
       })
 
       await test.step('History records every transition in order', async () => {
@@ -154,22 +166,95 @@ test.describe('reservation lifecycle', { tag: ['@reservations', '@flow'] }, () =
     },
   )
 
-  test.describe('role gates', () => {
-    test('should forbid a member from confirming', async ({
+  test.describe('one item, two reservations', { tag: '@cross-service' }, () => {
+    test('should refuse to confirm a reservation whose item another one holds', async ({
       itemsAsStaff,
       reservationsAsStaff,
-      reservationsAsMember,
       reservationsValidator,
     }) => {
-      const { reservation } = await provisionReservation({
+      const { reservation: first, itemId } = await provisionReservation({
         items: itemsAsStaff,
         reservations: reservationsAsStaff,
       })
+      const second = await reservationsValidator.expectReservation(
+        await reservationsAsStaff.createReservation({ itemId, ...futureDateRange() }),
+        201,
+      )
+      await reservationsValidator.expectReservation(
+        await reservationsAsStaff.transition(first.id, 'confirm'),
+      )
 
-      const response = await reservationsAsMember.transition(reservation.id, 'confirm')
+      const response = await reservationsAsStaff.transition(second.id, 'confirm')
 
-      await reservationsValidator.expectError(response, 403, CommonError.FORBIDDEN)
+      await reservationsValidator.expectError(response, 409, ReservationError.ITEM_UNAVAILABLE)
+      // Refused whole: the loser is still a draft and can be cancelled or retried.
+      const after = await reservationsValidator.expectReservation(
+        await reservationsAsStaff.getReservationById(second.id),
+      )
+      expect(after.state).toBe('DRAFT')
+      expect(after.history).toHaveLength(0)
     })
+
+    test('should leave an item held by another reservation alone when a draft is cancelled', async ({
+      itemsAsStaff,
+      reservationsAsStaff,
+      reservationsValidator,
+    }) => {
+      const { reservation: holder, itemId } = await provisionReservation({
+        items: itemsAsStaff,
+        reservations: reservationsAsStaff,
+      })
+      const draft = await reservationsValidator.expectReservation(
+        await reservationsAsStaff.createReservation({ itemId, ...futureDateRange() }),
+        201,
+      )
+      await reservationsValidator.expectReservation(
+        await reservationsAsStaff.transition(holder.id, 'confirm'),
+      )
+
+      await reservationsValidator.expectReservation(
+        await reservationsAsStaff.transition(draft.id, 'cancel'),
+      )
+
+      const item = (await (await itemsAsStaff.getItemById(itemId)).json()).data as {
+        status: string
+      }
+      expect(item.status).toBe('RESERVED')
+    })
+  })
+
+  test.describe('role gates', () => {
+    // One case per action, because each has its own row in the role table: with
+    // only `confirm` here, letting a member check gear out kept the suite green.
+    //
+    // The reservation is the member's own and sits where the action is legal, so
+    // the role is the only thing left that can refuse. On someone else's, a
+    // missing role gate would be hidden behind RSV_NOT_OWNER.
+    for (const { action, after } of STAFF_ONLY) {
+      test(`should forbid a member from '${action}' on their own reservation`, async ({
+        itemsAsStaff,
+        reservationsAsStaff,
+        reservationsAsMember,
+        reservationsValidator,
+      }) => {
+        const item = (await (await itemsAsStaff.createItem(buildItemPayload())).json()).data as {
+          id: string
+        }
+        const own = await reservationsValidator.expectReservation(
+          await reservationsAsMember.createReservation({ itemId: item.id, ...futureDateRange() }),
+          201,
+        )
+        for (const step of after) {
+          await reservationsValidator.expectReservation(
+            await reservationsAsStaff.transition(own.id, step),
+          )
+        }
+
+        const response = await reservationsAsMember.transition(own.id, action)
+
+        await reservationsValidator.expectError(response, 403, CommonError.FORBIDDEN)
+      })
+    }
 
     test('should forbid a member from cancelling someone else’s reservation', async ({
       itemsAsStaff,

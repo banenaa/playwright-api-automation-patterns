@@ -24,11 +24,30 @@ export function said(ok: boolean, holds: string, broke: string): string {
 
 /** The API's own account of what it did, as ` ("…")`, or nothing when it gave none. */
 export function bodyHint(body: unknown): string {
+  if (typeof body === 'string')
+    return ` (not JSON: "${body.trim().replace(/\s+/g, ' ').slice(0, 80)}")`
   if (typeof body === 'object' && body !== null && 'message' in body) {
     const { message } = body as { message: unknown }
     if (typeof message === 'string' && message !== '') return ` ("${message}")`
   }
   return ''
+}
+
+/**
+ * The body as JSON, or as the text it was.
+ *
+ * A gateway answers a 502 with a page of HTML. Parsing that first threw
+ * "Unexpected token '<'" and the status, the one fact that says the environment
+ * is down and not the API, never reached the report. Returned as text, it fails
+ * the status check like any other wrong answer.
+ */
+export async function readBody(response: { text(): Promise<string> }): Promise<unknown> {
+  const text = await response.text()
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return text
+  }
 }
 
 export function statusMessage(expected: number, actual: number, body: unknown): string {
