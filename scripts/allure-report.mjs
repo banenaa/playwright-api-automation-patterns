@@ -30,6 +30,9 @@ const HISTORY = join(ROOT, 'allure-history.json')
 const CATEGORIES = join(ROOT, 'allure-categories.json')
 const CONFIG = join(ROOT, 'allure-config.generated.json')
 
+/** Runs kept in the trend: a week of daily ones. The report carries them all, at about 250 kB each. */
+const HISTORY_LIMIT = 7
+
 const PACKAGES = ['functional-style', 'class-style']
 
 rmSync(MERGED, { recursive: true, force: true })
@@ -37,23 +40,33 @@ rmSync(REPORT, { recursive: true, force: true })
 mkdirSync(MERGED, { recursive: true })
 
 /**
- * Drops the history file if it cannot be parsed.
+ * Drops the lines of the history file that cannot be parsed, and keeps the rest.
  *
- * Allure writes this file itself and reads it back on the next run, so a
- * corrupt one crashes the generator outright rather than degrading. That has
- * happened: Prettier reformatted it before the ignore rules caught up, and
- * Allure could not read its own output. Losing a trend is a nuisance; a report
- * command that dies is worse — so a bad file is discarded and the trend starts
- * again. Absent is fine: Allure creates it on first use.
+ * Allure appends one JSON object per run, each on its own line, and a line it
+ * cannot read stops the report. That has happened: Prettier reformatted the
+ * file before the ignore rules caught up. Losing a run from the trend is a
+ * nuisance; a report command that dies is worse. Absent is fine: Allure creates
+ * the file on first use.
+ *
+ * This used to parse the whole file as one JSON value, which a file of two or
+ * more runs never is, so every second report threw the trend away.
  */
 function dropUnreadableHistory() {
   if (!existsSync(HISTORY)) return
-  try {
-    JSON.parse(readFileSync(HISTORY, 'utf8'))
-  } catch {
-    console.warn('  ! allure-history.json is unreadable — starting a fresh trend')
-    rmSync(HISTORY, { force: true })
-  }
+  const lines = readFileSync(HISTORY, 'utf8').split('\n').filter(Boolean)
+  const readable = lines.filter((line) => {
+    try {
+      JSON.parse(line)
+      return true
+    } catch {
+      return false
+    }
+  })
+  if (readable.length === lines.length) return
+  console.warn(
+    `  ! allure-history.json — dropped ${lines.length - readable.length} unreadable line(s)`,
+  )
+  writeFileSync(HISTORY, readable.map((line) => `${line}\n`).join(''))
 }
 
 let found = 0
@@ -118,7 +131,7 @@ console.log(`\nMerged ${found} result files from ${PACKAGES.length} packages.`)
  */
 writeFileSync(
   CONFIG,
-  `${JSON.stringify({ categories: JSON.parse(readFileSync(CATEGORIES, 'utf8')) }, null, 2)}\n`,
+  `${JSON.stringify({ categories: JSON.parse(readFileSync(CATEGORIES, 'utf8')), historyLimit: HISTORY_LIMIT }, null, 2)}\n`,
 )
 
 /**

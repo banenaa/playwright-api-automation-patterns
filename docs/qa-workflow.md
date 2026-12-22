@@ -278,9 +278,8 @@ keep in sync. See `src/utils/allure-meta.ts`.
 Everything Allure produces is generated and ignored, including
 `allure-history.json` — the file that carries the trend. Committing it would
 mean a quarter-megabyte of run data from whichever machine generated it last,
-which is noise to a reader and a merge conflict to a contributor. A real
-deployment keeps that history in CI, cached between runs or written back by the
-reporting job.
+which is noise to a reader and a merge conflict to a contributor. The daily run
+keeps it in the Actions cache instead, the last 7 runs.
 
 ## Triage: what to do when it is red
 

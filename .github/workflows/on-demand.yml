@@ -184,9 +184,8 @@ jobs:
         #
         # `allure-playwright` is named explicitly rather than left to the
         # config. `--reporter` *replaces* the config's list rather than adding
-        # to it, so the earlier `list,json` here silently switched off the
-        # `html` and `allure-playwright` reporters playwright.config.ts
-        # declares — the report this job claimed to upload was never generated.
+        # to it, so every reporter this job relies on is in the list. `html` was
+        # not, until 22 December 2026, and the last step below uploaded nothing.
         #
         # The pattern is passed as an environment variable and quoted where it
         # is used. Written into the command through `${{ }}` it would be pasted
@@ -200,7 +199,7 @@ jobs:
           pnpm ${{ steps.opts.outputs.filter }} exec playwright test \
             ${GREP_PATTERN:+--grep "$GREP_PATTERN"} \
             --workers=${{ steps.opts.outputs.workers }} \
-            --reporter=list,json,allure-playwright || echo "failed=true" >> "$GITHUB_OUTPUT"
+            --reporter=list,json,html,allure-playwright || echo "failed=true" >> "$GITHUB_OUTPUT"
 
       # Totals for the callback, read from Playwright's own JSON rather than
       # scraped from stdout.
@@ -255,6 +254,17 @@ jobs:
       # repo asks is how the two styles compare — see decision 11. Only built
       # when a caller is waiting for it; a hand-started run reads its results
       # from the Actions log.
+      # The trend lives in the Actions cache, one entry per run: each restores the
+      # newest and saves its own. GitHub drops an entry nobody has read for seven
+      # days, so a daily run keeps it alive and a longer gap starts it again.
+      - name: Restore the Allure trend
+        if: always() && steps.opts.outputs.run_id != '' && vars.DASHBOARD_WEBHOOK_URL != ''
+        uses: actions/cache@v6
+        with:
+          path: allure-history.json
+          key: allure-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: allure-history-
+
       - name: Build the Allure report
         if: always() && steps.opts.outputs.run_id != '' && vars.DASHBOARD_WEBHOOK_URL != ''
         run: pnpm allure
