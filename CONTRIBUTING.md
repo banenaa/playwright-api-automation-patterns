@@ -112,9 +112,9 @@ Four workflows, split by what triggers them.
 
 Two details worth knowing:
 
-- **`scheduled` installs without `--frozen-lockfile` on purpose.** Every other
-  workflow pins for reproducibility; that one resolves fresh because catching a
-  dependency that broke us is the entire reason it exists.
+- **`scheduled` deletes the lockfile before it installs, on purpose.** Every
+  other workflow pins for reproducibility; that one resolves fresh because
+  catching a dependency that broke us is the entire reason it exists.
 - **`ci` runs `check:parity`.** Both suites must cover the same behaviours — the
   same number, and the same test titles and tags, a rename in one package failing the
   check until the other follows (two pairs that really test different helpers

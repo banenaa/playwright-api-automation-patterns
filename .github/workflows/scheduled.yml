@@ -43,13 +43,20 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      # Deliberately NOT --frozen-lockfile.
+      # Deliberately without the lockfile.
       #
       # Every other workflow pins the lockfile so results are reproducible. This
       # one resolves fresh, because catching a dependency that broke us is the
       # entire reason the job exists. It is the one place a surprise is useful.
+      #
+      # The file is removed, not just left unfrozen. `--no-frozen-lockfile` lets
+      # pnpm change a lockfile, but one that still satisfies package.json is used
+      # as it is, so until 22 December 2026 this job installed exactly what every
+      # other job did.
       - name: Install dependencies (unpinned)
-        run: pnpm install --no-frozen-lockfile
+        run: |
+          rm pnpm-lock.yaml
+          pnpm install --no-frozen-lockfile
 
       - name: Verify
         run: pnpm verify

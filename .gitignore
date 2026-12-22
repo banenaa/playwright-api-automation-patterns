@@ -25,8 +25,8 @@ playwright/.cache/
 # allure-history.json is ignored too, though it is the one file that carries
 # the trend. Committing it would mean shipping a quarter-megabyte of run data
 # from whichever laptop generated it last, which is noise to a reader and
-# merge conflicts to a contributor. A real deployment keeps history in CI
-# (cached, or written back by the reporting job) rather than in the repo.
+# merge conflicts to a contributor. The daily run keeps it in the Actions
+# cache instead.
 # The json reporter, written only in CI for the on-demand callback.
 results.json
 

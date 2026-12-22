@@ -329,10 +329,17 @@ should buy the checks that catch the most per second. The full suite runs on
 merge instead. A gate slow enough to context-switch away from stops being a gate
 and becomes something people merge around.
 
-**The scheduled run installs _without_ `--frozen-lockfile`.** Every other
+**The scheduled run installs without the lockfile.** Every other
 workflow pins the lockfile so a failure means "the code changed". This one
 resolves fresh, because a dependency that shifted under us is exactly what it
 exists to catch. It is the one place a surprise is useful.
+
+It did not do that until 22 December 2026. It passed `--no-frozen-lockfile`,
+which only _lets_ pnpm change a lockfile, and pnpm keeps one that still
+satisfies `package.json`. Every weekly log said "Lockfile is up to date,
+resolution step is skipped", and every weekly run was green. The job now
+deletes the file first. A job whose only output is "nothing wrong" has to be
+read once to see that it looked.
 
 **It is weekly, not nightly.** A daily job on a repo that may go untouched for
 weeks trains its owner to ignore the failure mail, and a notification nobody
@@ -404,8 +411,14 @@ unaware of the reporter entirely.
 **Trade-off.** A dependency and a build step. The trend also needs somewhere to
 live: `allure-history.json` is ignored here rather than committed, because
 shipping run data from a contributor's laptop is noise and a merge conflict —
-which means a fresh clone has no trend until CI accumulates one. That is the
-honest state, not a solved problem. Allure is also run-centric: it says nothing
+which means a fresh clone starts with no trend. The run that reports to the
+dashboard keeps one in the Actions cache, the last 7 runs. GitHub drops a cache
+nobody has read for seven days, so a week without a run starts it again.
+Neither half of this was true before 22 December 2026: no job kept the file, and
+the report script read a file of one JSON object per line as a single JSON
+value, found it "unreadable" on every second report, and deleted it.
+
+Allure is also run-centric: it says nothing
 across repositories, so an organisation tracking flakiness over a dozen suites
 would outgrow it and need something aggregating — at which point Allure becomes
 one input rather than the answer. Not a problem at one repository.
