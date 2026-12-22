@@ -83,9 +83,10 @@ one representative test covers the _code_, and the tests that matter assert
 that **`fields` names the offending field**. A single code with no detail would
 be one test; a code per field would be one test each; this is neither.
 
-Unknown properties in a request body are not tested. The contract marks
-resources `additionalProperties: false`, so the schema already rejects them —
-a test would assert what Zod asserts.
+An unknown property in a request body is tested where accepting it would do harm:
+a client that sends its own `id` or `createdAt` must be refused, with the field
+named. An arbitrary misspelt field is not. The schemas here do not cover either
+case: they check what the API _answers_, and never see what a test sends.
 
 ## Which technique produces which test
 

@@ -33,6 +33,11 @@ Does the contract say?      ── no ──▶  SPEC-GAP
                                     API-DEFECT
 ```
 
+**FLAKY is where a failure waits, not where it ends.** "Intermittent" describes the symptom, and a
+symptom has no owner. Find the cause and class it again. A test that assumes an order is a TEST-BUG;
+an API that loses one write in fifty under load is an API-DEFECT, and the most expensive one to wave
+off, because the next run is green.
+
 Running it in the other direction is the expensive mistake: start by assuming
 the API is broken and every flaky test becomes a bug report someone has to close.
 
@@ -122,9 +127,21 @@ disagrees, that is an API-DEFECT and the test **stays red on purpose** — it is
 not weakened to match, because a test rewritten to agree with a bug is a test
 that now guards the bug.
 
-Marked with a one-line comment naming what is wrong, not a special category. No
-`test.fail`, no banner. A red test in a suite that is otherwise green already
-says "still broken"; the comment only has to say _what_.
+How to keep it depends on whether anything waits for the suite to be green:
+
+- **Nothing does**, as in a nightly report: leave it red, with a one-line comment
+  naming what is wrong. A red test in a suite that is otherwise green already
+  says "still broken"; the comment only has to say _what_.
+- **A merge or a deploy does:** a suite that is always red stops being read, and
+  the next real failure goes in unseen. Mark the test with `test.fail()` and the
+  ticket's number. The test still runs and still asserts the contract, the suite
+  is green while the defect is there, and it goes red the day the defect is fixed,
+  which is when to remove the mark. Not `test.skip()` or `test.fixme()`: those do not
+  run, so nobody hears about the fix.
+
+This repo has neither, and `check:parity` refuses all three marks, because its API
+is a mock it can correct in the same commit. Take that check out, or give it a
+list of allowed exceptions, before pointing this suite at a real environment.
 
 **2. The contract is silent.** You cannot derive an expectation from silence, so
 probe the running API, assert the behaviour you observe, and get the contract
@@ -199,7 +216,7 @@ Once classified, the audience changes. When the backend belongs to another
 team, a note to your own and a ticket for theirs are not the same document.
 
 **Keep in your own notes:** the class, your confidence in it, test-handling
-decisions (kept red on purpose, `test.fixme`), and the run and commit it
+decisions (kept red on purpose, or marked `test.fail()`), and the run and commit it
 happened on.
 
 **Put in the ticket:** a title someone can read cold, environment and versions,

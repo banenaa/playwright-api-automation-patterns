@@ -137,11 +137,26 @@ Two details worth knowing:
 1. Define it in `openapi.yaml` first — the contract is the arbiter.
 2. Implement it in the mock, enforcing only what tests assert.
 3. Add it to **both** packages. A behaviour in one and not the other breaks the
-   comparison, and `check:parity` will fail the build.
-4. Mutation-test the new behaviour: break it in the mock, watch the suite go
-   red for the right reason, restore.
-5. `pnpm verify`.
+   comparison, and `check:parity` will fail the build. The files:
 
-Step 4 is not optional. A green test proves nothing until it has been seen
+   | Package            | Service                                                                                              | Specs                              |
+   | ------------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |
+   | `functional-style` | `src/services/<svc>/`: `types.ts`, `schemas.ts`, `<Svc>Client.ts`, `<Svc>Validator.ts`, `factory.ts` | `tests/<svc>/`, with `fixtures.ts` |
+   | `class-style`      | `src/services/<svc>/<Svc>Context.ts`, and its fixture in `src/support/fixtures.ts`                   | `tests/<svc>.spec.ts`              |
+
+4. Give its tests the tag `@<svc>`, and name the service where a list has to know it:
+   - `scope-enum` in `commitlint.config.mjs`, or a commit scoped to it is refused
+   - the `scope` options in `.github/workflows/on-demand.yml`; `check:parity` fails without it
+   - `EPIC_NAMES` in **both** `allure-meta.ts` files (`functional-style/src/utils/`,
+     `class-style/src/support/`). Nothing fails without this one: the report just files the
+     service's tests under no epic
+   - the tag list above, and `contributingCounts` in `scripts/check-parity.mjs`, which is what
+     checks it
+5. Mutation-test the new behaviour: break it in the mock, watch the suite go
+   red for the right reason, restore.
+6. `pnpm verify`. It then names every count the new tests made stale, in this file, the README,
+   `docs/test-strategy.md` and `docs/comparison.md`. Correct them from its output.
+
+Step 5 is not optional. A green test proves nothing until it has been seen
 failing — see [docs/test-strategy.md](docs/test-strategy.md#two-gaps-that-were-found-by-asking-this-question)
 for two cases where a test that looked correct could not fail at all.

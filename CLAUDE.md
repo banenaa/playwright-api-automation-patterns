@@ -83,9 +83,12 @@ and extract only the parts that are genuinely identical.
 2. Implement it in the mock, enforcing only what tests assert: state transitions,
    validation naming the offending field, role gates, cross-service side effects.
    Not persistence, real crypto, rate limiting, or pricing math.
-3. `src/services/<svc>/`: `types.ts` → `schemas.ts` → `<Svc>Client.ts` → `<Svc>Validator.ts` → `factory.ts`
-4. `tests/<svc>/fixtures.ts` composing `@fixtures/base`, then specs.
-5. Mutation-test the new behaviour (see #1), then `pnpm verify`.
+3. In `functional-style`, `src/services/<svc>/`: `types.ts` → `schemas.ts` → `<Svc>Client.ts` → `<Svc>Validator.ts` → `factory.ts`,
+   then `tests/<svc>/fixtures.ts` composing `@fixtures/base`, then specs.
+4. In `class-style`, `src/services/<svc>/<Svc>Context.ts`, its fixture in `src/support/fixtures.ts`, then `tests/<svc>.spec.ts`.
+5. Name it in the lists that have to know it: [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-service) step 4.
+   One of them, `EPIC_NAMES`, fails silently.
+6. Mutation-test the new behaviour (see #1), then `pnpm verify`.
 
 Query types must be `type` aliases, not `interface` — only aliases get the
 implicit index signature that satisfies `QueryParams` without a cast.
