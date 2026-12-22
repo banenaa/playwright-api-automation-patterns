@@ -12,9 +12,9 @@ import type { ApiConfig, QueryParams } from './types'
  * difference: the same state exists either way, the question is whether it
  * travels in an object or in a parameter list.
  *
- * Injected through the constructor, never module-level. A shared instance would
- * be a real defect under parallel workers, not a stylistic choice — so the
- * class-first version does not take that shortcut either.
+ * Injected through the constructor, never module-level. An instance shared by
+ * every test a worker runs would carry state from one to the next: a defect, not
+ * a stylistic choice, so the class-first version does not take that shortcut either.
  */
 export class HttpClient {
   constructor(

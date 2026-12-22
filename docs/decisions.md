@@ -43,8 +43,12 @@ lifetime; use a function everywhere else.
   on failure, which a `beforeEach` and a shared instance cannot.
 - **Declarative** — response shape is a schema, not code.
 
-**Reason.** State in a module-level instance fights isolation the moment workers
-run in parallel. The shape that breaks is a class per operation exported as a
+**Reason.** State in a module-level instance is shared by every test that worker
+runs, one after another. What one test leaves in it the next one starts with, so
+a result depends on the order the tests ran in and on when Playwright last
+restarted the worker, which it does after a failure. (Parallel workers are not
+the problem, as this said until 22 December 2026: each is a process of its own
+and shares no module with the others.) The shape that breaks is a class per operation exported as a
 ready-made instance: one object holding the call, the assertion, the payload
 builder and the auth token, shared by every test in the process. It also grows on
 every axis at once — each new endpoint adds a method to all four

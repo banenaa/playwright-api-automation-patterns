@@ -35,8 +35,8 @@ export default defineConfig({
   // tests are I/O-bound so more workers sounds free, but one mock process
   // serves all of them and becomes the bottleneck.
   //
-  // Expressed as a fraction rather than a number so a bigger CI runner is
-  // actually used; hardcoding 4 wasted anything above four cores.
+  // The ceiling is the mock's, so it is a number of workers and not a share of the
+  // cores: on a much bigger machine, measure again before trusting 50%.
   workers: '50%',
   reporter: [
     ...(process.env.CI ? ([['github']] as const) : ([['list']] as const)),
