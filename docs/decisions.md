@@ -473,6 +473,9 @@ the repo, so a daily run costs runner minutes and nothing else.
   it. So it is a hope with a date on it: the last commit was on 1 December, so
   if the daily rows are still arriving in February with no commit in between,
   it works. If they stop, the fallback is a commit, which is documented.
+  _Later:_ there were commits on 8, 14 and 22 December, so February would show nothing. The count starts
+  again from the last commit: 60 days after 22 December is 20 February 2027, and any commit before then
+  moves it.
 - **The time is a request.** GitHub starts a scheduled run when it gets to
   it, and its documentation says a run can be delayed at busy times. Measured
   over the first six days (25–30 November), this one started between
