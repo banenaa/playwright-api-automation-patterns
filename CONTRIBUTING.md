@@ -45,9 +45,9 @@ Four axes. Every test carries one `kind` and one `domain`; `@smoke` and
 
 ```
 importance    @smoke (6)
-kind          @isolated (99)  |  @flow (19)
-domain        @items (46)  |  @reservations (37)  |  @maintenance-logs (13)  |  @core (22)
-scope         @cross-service (5) — orthogonal to the rest
+kind          @isolated (105)  |  @flow (24)
+domain        @items (46)  |  @reservations (47)  |  @maintenance-logs (13)  |  @core (23)
+scope         @cross-service (7) — orthogonal to the rest
 ```
 
 | Tag              | Meaning                                                          |
@@ -62,7 +62,7 @@ scope         @cross-service (5) — orthogonal to the rest
 
 `@regression` would mean "everything that is not smoke", which
 `--grep-invert @smoke` already expresses. It earns its place in a suite large
-enough to need a nightly subset; at 118 tests running in about five seconds
+enough to need a nightly subset; at 129 tests running in about five seconds
 there is nothing to subset.
 
 Priority tags (`@high` / `@medium` / `@low`) decay: nobody labels their own

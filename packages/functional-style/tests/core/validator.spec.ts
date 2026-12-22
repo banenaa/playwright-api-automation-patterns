@@ -200,6 +200,17 @@ test.describe('BaseValidator', { tag: ['@core', '@isolated'] }, () => {
       expect(message).toContain('expected 201, got 200 ("success")')
     })
 
+    test('should name the status when the body is not JSON', async () => {
+      const page = {
+        status: () => 502,
+        text: async () => '<html>\n<h1>502 Bad Gateway</h1></html>',
+      } as unknown as APIResponse
+
+      expect(await failureOf(() => validator.expectSuccess(page, anyData))).toContain(
+        'expected 200, got 502 (not JSON: "<html> <h1>502 Bad Gateway</h1></html>")',
+      )
+    })
+
     test('should keep the response body out of a failure message', async () => {
       const message = await failureOf(() =>
         validator.expectSuccess(fakeResponse(200, okBody({ id: 'x' })), anyData, 201),

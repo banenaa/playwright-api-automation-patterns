@@ -317,6 +317,12 @@ paths:
         or `admin`; `cancel` is additionally allowed to the `member` who owns
         the reservation.
 
+        Creating a draft does not hold the item, so an item may have several.
+        `confirm` is what takes it: when the item is no longer `AVAILABLE` the
+        answer is a 409 with code `RSV_ITEM_UNAVAILABLE`, and the reservation
+        stays a draft. `cancel` and `close` release the item only when this
+        reservation is the one holding it.
+
         Side effect: a successful `check_out` creates the maintenance log for
         this reservation (see `/maintenance-logs`). That side effect is the
         cross-service seam the composed provisioner depends on.
@@ -346,7 +352,10 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: Illegal transition from the current state
+          description: |
+            Illegal transition from the current state (`RSV_ILLEGAL_TRANSITION`),
+            or a `confirm` on an item another reservation holds
+            (`RSV_ITEM_UNAVAILABLE`, with no `data`)
           content:
             application/json:
               schema:
@@ -578,8 +587,7 @@ components:
           description: |
             Optional detail. Present-but-null is normal on errors that carry no
             detail; when present it is an object (e.g. `fields` on a 422, or the
-            state triple on an illegal transition).
-          nullable: true
+            state triple on an illegal transition). No `type`, so null is allowed.
       additionalProperties: false
 
     Pagination:
@@ -798,8 +806,8 @@ components:
         itemId: { type: string }
         state: { $ref: '#/components/schemas/MaintenanceState' }
         openedAt: { type: string, format: date-time }
-        resolvedAt: { type: string, format: date-time, nullable: true }
-        resolutionNote: { type: string, nullable: true }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        resolutionNote: { type: [string, 'null'] }
       additionalProperties: false
 
     MaintenanceLogPage:

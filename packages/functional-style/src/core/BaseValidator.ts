@@ -1,7 +1,7 @@
 import type { APIResponse } from '@playwright/test'
 import { expect } from '@playwright/test'
 import type { z } from 'zod'
-import { codeMessage, fieldMessage, schemaMessage, statusMessage } from './check-message'
+import { codeMessage, fieldMessage, readBody, schemaMessage, statusMessage } from './check-message'
 import { errorEnvelope, successEnvelope, validationErrorEnvelope } from './schemas'
 import type { ApiResponse, FieldError } from './types'
 
@@ -34,7 +34,7 @@ export class BaseValidator {
     dataSchema: S,
     expectedStatus = 200,
   ): Promise<z.infer<S>> {
-    const body: unknown = await response.json()
+    const body: unknown = await readBody(response)
 
     expect(response.status(), statusMessage(expectedStatus, response.status(), body)).toBe(
       expectedStatus,
@@ -61,7 +61,7 @@ export class BaseValidator {
     expectedStatus: number,
     expectedCode?: string,
   ): Promise<ApiResponse<unknown>> {
-    const body: unknown = await response.json()
+    const body: unknown = await readBody(response)
 
     expect(response.status(), statusMessage(expectedStatus, response.status(), body)).toBe(
       expectedStatus,
@@ -97,7 +97,7 @@ export class BaseValidator {
     response: APIResponse,
     expectedField?: string,
   ): Promise<FieldError[]> {
-    const body: unknown = await response.json()
+    const body: unknown = await readBody(response)
 
     expect(response.status(), statusMessage(422, response.status(), body)).toBe(422)
 

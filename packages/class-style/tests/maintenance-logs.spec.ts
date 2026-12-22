@@ -202,13 +202,16 @@ test.describe('maintenance logs', { tag: ['@maintenance-logs', '@flow'] }, () =>
 
     const stillOpen = await maintenanceAsStaff.provisionOpenLog(itemsAsStaff, reservationsAsStaff)
 
-    const page = await maintenanceAsStaff.expectPage(
-      await maintenanceAsStaff.list({ state: 'RESOLVED', pageSize: 100 }),
+    // Narrowed to each item, so the answer does not depend on how many other
+    // resolved logs there are.
+    const match = await maintenanceAsStaff.expectPage(
+      await maintenanceAsStaff.list({ state: 'RESOLVED', itemId: resolved.log.itemId }),
+    )
+    const nonMatch = await maintenanceAsStaff.expectPage(
+      await maintenanceAsStaff.list({ state: 'RESOLVED', itemId: stillOpen.log.itemId }),
     )
 
-    const ids = page.logs.map((l) => l.id)
-    expect(ids).toContain(resolved.log.id)
-    expect(ids).not.toContain(stillOpen.log.id)
-    expect(page.logs.every((l) => l.state === 'RESOLVED')).toBe(true)
+    expect(match.logs.map((l) => l.id)).toEqual([resolved.log.id])
+    expect(nonMatch.logs).toEqual([])
   })
 })

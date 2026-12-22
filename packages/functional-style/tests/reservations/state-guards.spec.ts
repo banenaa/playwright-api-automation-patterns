@@ -36,11 +36,8 @@ const EXPECTED_LEGAL: Record<ReservationState, TransitionAction[]> = {
   CANCELLED: [],
 }
 
-/** States a reservation can actually be provisioned into and driven from. */
-const REACHABLE = RESERVATION_STATES.filter((s) => s !== 'CANCELLED')
-
 const illegalPairs: Array<{ state: ReservationState; action: TransitionAction }> = []
-for (const state of REACHABLE) {
+for (const state of RESERVATION_STATES) {
   for (const action of TRANSITION_ACTIONS) {
     if (!EXPECTED_LEGAL[state].includes(action)) illegalPairs.push({ state, action })
   }
@@ -61,7 +58,7 @@ test.describe('reservation state guards', { tag: ['@reservations', '@isolated'] 
 
     // Guards the guard: if the derivation above broke and produced no pairs,
     // every generated test below would vanish and the suite would still pass.
-    expect(illegalPairs.length).toBe(19)
+    expect(illegalPairs.length).toBe(24)
   })
 
   for (const { state, action } of illegalPairs) {

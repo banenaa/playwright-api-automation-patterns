@@ -260,13 +260,17 @@ test.describe('maintenance log servicing', { tag: ['@maintenance-logs', '@flow']
       maintenance: maintenanceAsStaff,
     })
 
-    const page = await maintenanceValidator.expectLogPage(
-      await maintenanceAsStaff.listLogs({ state: 'RESOLVED', pageSize: 100 }),
+    // Narrowed to each item, so the answer does not depend on how many other
+    // resolved logs there are. Reading one page of a hundred and searching it
+    // passed until the store held more than that, then failed.
+    const match = await maintenanceValidator.expectLogPage(
+      await maintenanceAsStaff.listLogs({ state: 'RESOLVED', itemId: resolved.log.itemId }),
+    )
+    const nonMatch = await maintenanceValidator.expectLogPage(
+      await maintenanceAsStaff.listLogs({ state: 'RESOLVED', itemId: stillOpen.log.itemId }),
     )
 
-    const ids = page.logs.map((l) => l.id)
-    expect(ids).toContain(resolved.log.id)
-    expect(ids).not.toContain(stillOpen.log.id)
-    expect(page.logs.every((l) => l.state === 'RESOLVED')).toBe(true)
+    expect(match.logs.map((l) => l.id)).toEqual([resolved.log.id])
+    expect(nonMatch.logs).toEqual([])
   })
 })
