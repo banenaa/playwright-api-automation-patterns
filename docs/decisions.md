@@ -503,6 +503,8 @@ the repo, so a daily run costs runner minutes and nothing else.
   the hour — the row says when it ran — but the cron line is not when the
   dashboard's newest real run will appear, and the two suites' half hour apart
   does not keep them from running at once.
+  _Later:_ six days was too short a look. Over 27 days, to 22 December, it started between 46 min and
+  21 h 43 min late, and the UI suite between 1 h and 22 h 29 min.
 - The run is always everything, so the dashboard's CI rows never show a slice,
   and `service` is always `all`.
 - The five dispatch inputs are no longer a contract anything calls. They stay:

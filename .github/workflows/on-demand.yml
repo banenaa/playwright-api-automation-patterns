@@ -27,7 +27,7 @@ on:
   schedule:
     # Asked for at 02:00 UTC daily, the UI suite at 02:30. GitHub starts a
     # scheduled run when it gets to it, not on the minute: these have started
-    # 7 h 41 min to 8 h 56 min late (decision 12), so the half hour apart is a
+    # from 46 minutes to nearly 22 hours late (decision 12), so the half hour apart is a
     # request, not a promise that the two never run at once.
     - cron: '0 2 * * *'
   workflow_dispatch:
