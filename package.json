@@ -43,7 +43,11 @@
   },
   "pnpm": {
     "overrides": {
-      "minimatch@10": "^11.0.1"
+      "minimatch@10": "^11.0.10",
+      "cross-spawn@7": "^7.1.1",
+      "glob@13": "^14.0.6",
+      "minimatch@11": "^11.0.10",
+      "semver@7": "^7.8.6"
     }
   }
 }
